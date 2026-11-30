@@ -257,20 +257,28 @@ test("chatCompletion 结构", () => {
   assert.deepEqual(obj.usage, { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 })
 })
 
-test("sseBody: 两段 chunk + [DONE]，role 段 content 为空串", () => {
-  const text = sseBody("你好", UPSTREAM_MODEL)
+test("sseBody: role 段 + content 段(stop) + usage 段 + [DONE]", () => {
+  const text = sseBody("你好", UPSTREAM_MODEL, { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 })
   const lines = text.split("\n\n").filter(Boolean)
-  assert.equal(lines.length, 3)
-  assert.equal(lines[2], "data: [DONE]")
+  assert.equal(lines.length, 4)
+  assert.equal(lines[3], "data: [DONE]")
   const c1 = JSON.parse(lines[0].slice("data: ".length))
   const c2 = JSON.parse(lines[1].slice("data: ".length))
+  const c3 = JSON.parse(lines[2].slice("data: ".length))
   assert.equal(c1.object, "chat.completion.chunk")
   // OpenAI 规范：同一响应的流式 chunk 共享同一 id
   assert.equal(c1.id, c2.id)
+  assert.equal(c2.id, c3.id)
   assert.deepEqual(c1.choices[0].delta, { role: "assistant", content: "" })
   assert.deepEqual(c2.choices[0].delta, { content: "你好" })
   assert.equal(c1.choices[0].finish_reason, null)
   assert.equal(c2.choices[0].finish_reason, "stop")
+  // usage 段：空 choices + usage（include_usage 标准形态）
+  assert.deepEqual(c3.choices, [])
+  assert.deepEqual(c3.usage, { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 })
+  // 无 usage 时不发该段（向后兼容）
+  const bare = sseBody("你好", UPSTREAM_MODEL)
+  assert.equal(bare.split("\n\n").filter(Boolean).length, 3)
 })
 
 test("stripPlaceholders: 输入无占位符时剔除输出占位符", () => {

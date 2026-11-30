@@ -138,8 +138,9 @@ function makeFetch() {
       try {
         const answer = await chatComplete(payload.userPrompt, payload.history)
         log(`[ok] chat ${payload.userPrompt.length}B (history=${payload.history.length}) -> ${answer.length}B`)
-        if (body?.stream) return sseResponse(answer, model)
-        return jsonResponse(chatCompletion(answer, model, usageFor(messages, answer)))
+        const usage = usageFor(messages, answer)
+        if (body?.stream) return sseResponse(answer, model, usage)
+        return jsonResponse(chatCompletion(answer, model, usage))
       } catch (err) {
         const status = err instanceof UpstreamError ? err.status : 502
         log(`[fail] chat ${status}: ${String(err?.message ?? err).slice(0, 200)}`)
@@ -158,9 +159,10 @@ function makeFetch() {
     try {
       const { translated, detected } = await (useLLM ? translateLLM : translate)(text, target)
       if (detected) log(`[ok] ${useLLM ? "llm" : "mt"} ${detected}->${target} ${text.length}B -> ${translated.length}B`)
-      if (body?.stream) return sseResponse(translated, model)
-      // usage 用本地 BPE 计数填充（prompt=消息文本、completion=译文）
-      return jsonResponse(chatCompletion(translated, model, usageFor(messages, translated)))
+      // usage：本地混元 tokenizer 估算（prompt=全部输入消息拼接，completion=译文）
+      const usage = usageFor(messages, translated)
+      if (body?.stream) return sseResponse(translated, model, usage)
+      return jsonResponse(chatCompletion(translated, model, usage))
     } catch (err) {
       const status = err instanceof UpstreamError ? err.status : 502
       log(`[fail] ${status}: ${String(err?.message ?? err).slice(0, 200)}`)
