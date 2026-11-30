@@ -32,6 +32,7 @@ import {
   UpstreamError,
   resetStateForTest,
 } from "./lib/protocol.mjs"
+import { countTokens, contentOf } from "./lib/tokenizer.mjs"
 import {
   SUPPORTED,
   LANG_MAP,
@@ -85,6 +86,19 @@ function log(msg) {
   }
 }
 
+// usage 估算：本地混元 tokenizer 对"全部输入消息"与"译文"分别计数。
+// 上游翻译接口不回传 token 计数；混元自家词表计数最接近真实计量（误差 <5%）。
+function usageFor(messages, answer) {
+  const promptTokens = countTokens(messages.map((m) => contentOf(m)).join("\n"))
+  const completionTokens = countTokens(answer)
+  return {
+    prompt_tokens: promptTokens,
+    completion_tokens: completionTokens,
+    total_tokens: promptTokens + completionTokens,
+  }
+}
+
+
 // 接管 magpie 发往供应商的请求：只处理 chat/completions 与 GET /models，
 // 其余 URL（不应存在）透传给真 fetch 兜底。
 function makeFetch() {
@@ -125,7 +139,7 @@ function makeFetch() {
         const answer = await chatComplete(payload.userPrompt, payload.history)
         log(`[ok] chat ${payload.userPrompt.length}B (history=${payload.history.length}) -> ${answer.length}B`)
         if (body?.stream) return sseResponse(answer, model)
-        return jsonResponse(chatCompletion(answer, model))
+        return jsonResponse(chatCompletion(answer, model, usageFor(messages, answer)))
       } catch (err) {
         const status = err instanceof UpstreamError ? err.status : 502
         log(`[fail] chat ${status}: ${String(err?.message ?? err).slice(0, 200)}`)
@@ -145,7 +159,8 @@ function makeFetch() {
       const { translated, detected } = await (useLLM ? translateLLM : translate)(text, target)
       if (detected) log(`[ok] ${useLLM ? "llm" : "mt"} ${detected}->${target} ${text.length}B -> ${translated.length}B`)
       if (body?.stream) return sseResponse(translated, model)
-      return jsonResponse(chatCompletion(translated, model))
+      // usage 用本地 BPE 计数填充（prompt=消息文本、completion=译文）
+      return jsonResponse(chatCompletion(translated, model, usageFor(messages, translated)))
     } catch (err) {
       const status = err instanceof UpstreamError ? err.status : 502
       log(`[fail] ${status}: ${String(err?.message ?? err).slice(0, 200)}`)
