@@ -108,4 +108,4 @@ npm run smoke   # live smoke: anonymous sign-in + 3 short translations (free end
 
 ## License
 
-MIT
+Apache-2.0
