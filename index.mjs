@@ -57,20 +57,20 @@ const MAX_CONCURRENCY = 4
 //   输出：三车道截断样本收敛于 ~16K token（15527/15566/12667 tok 处句中截断）；
 //         另有内容性提前截断（高度重复的输入会触发模型侧防循环截断，与预算无关）
 // 三个模型 id 即车道路由开关：
-//   hunyuan-translation-pro-chat → MT 机翻（scene=web_auto JSON，快）
-//   hunyuan-translation-llm      → LLM 引擎（scene=web_selection SSE，质量更好）
+//   hunyuan-mt           → MT 机翻（scene=web_auto JSON，快）
+//   hunyuan-translate-pro → LLM 引擎（scene=web_selection SSE，质量更好）
 //   hunyuan-chat                 → 通用对话（plugin/chat AG-UI SSE，免费聊天模型）
 // 翻译模型无推理/工具能力；chat 车道上游无 function calling 槽位——
 // 全部显式关掉，避免 magpie 给客户端启用 reasoning/tool_call。
 export const HUNYUAN_MODELS = {
   [UPSTREAM_MODEL]: {
-    name: "Hunyuan Translation (MT)",
+    name: "Hunyuan MT (fast)",
     limit: { context: 5000, output: 16384 },
     reasoning: false,
     tool_call: false,
   },
   [UPSTREAM_MODEL_LLM]: {
-    name: "Hunyuan Translation (LLM)",
+    name: "Hunyuan Translate (LLM)",
     limit: { context: 5000, output: 16384 },
     reasoning: false,
     tool_call: false,

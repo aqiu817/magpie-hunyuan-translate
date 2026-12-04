@@ -7,8 +7,8 @@ Use Tencent Hunyuan online translation (the backend of the "腾讯Hy翻译" brow
 - **No credentials needed**: sign in with any non-empty key (e.g. `hy`); the plugin auto-registers an anonymous identity (deviceId reused across restarts, token auto-renewed on expiry)
 - **Free**: no quota concept on the upstream; rate-limited responses (429) are forwarded for magpie failover
 - **Three models, model id is the switch**:
-  - `hunyuan-translation-pro-chat` — MT engine (`scene:"web_auto"` JSON): fast, stable
-  - `hunyuan-translation-llm` — LLM engine (`scene:"web_selection"` SSE, the extension's selection mode): better quality on long/complex sentences
+  - `hunyuan-mt` — MT engine (`scene:"web_auto"` JSON): fast, stable
+  - `hunyuan-translate-pro` — LLM engine (`scene:"web_selection"` SSE, the extension's selection mode): better quality on long/complex sentences
   - `hunyuan-chat` — general chat (`/api/v1/plugin/chat` AG-UI SSE): a real free chat model (knowledge Q&A, writing, code); multi-turn context preserved via history
 - Translation models have no reasoning / tool calls; the chat lane has no upstream function-calling slot — all marked accordingly
 
