@@ -50,7 +50,13 @@ const MAX_CONCURRENCY = 4
 
 // 模型目录（显式构造返回——2026-11-21 沙箱实锤部分宿主把 provider 配置对象
 // 本身传给 provider.models，原样透传会把配置键全部变成"模型"）。
-// limit 是保守假设（上游未公布）；三个模型 id 即车道路由开关：
+// limit 为 2026-11-30 真机实测值（探测过程见 README「实测上下限」）：
+//   输入：翻译车道 source_text 上限 = 5000 字符（中英文同限，按字符不按字节，
+//         5001 报 12000 "source_text 超过长度限制"）；chat 车道 userPrompt 上限
+//         = 4000 字（报错明说，实测 3999 字过 / 整 4000 字挂，与 history 独立计费）
+//   输出：三车道截断样本收敛于 ~16K token（15527/15566/12667 tok 处句中截断）；
+//         另有内容性提前截断（高度重复的输入会触发模型侧防循环截断，与预算无关）
+// 三个模型 id 即车道路由开关：
 //   hunyuan-translation-pro-chat → MT 机翻（scene=web_auto JSON，快）
 //   hunyuan-translation-llm      → LLM 引擎（scene=web_selection SSE，质量更好）
 //   hunyuan-chat                 → 通用对话（plugin/chat AG-UI SSE，免费聊天模型）
@@ -59,19 +65,19 @@ const MAX_CONCURRENCY = 4
 export const HUNYUAN_MODELS = {
   [UPSTREAM_MODEL]: {
     name: "Hunyuan Translation (MT)",
-    limit: { context: 32768, output: 8192 },
+    limit: { context: 5000, output: 16384 },
     reasoning: false,
     tool_call: false,
   },
   [UPSTREAM_MODEL_LLM]: {
     name: "Hunyuan Translation (LLM)",
-    limit: { context: 32768, output: 8192 },
+    limit: { context: 5000, output: 16384 },
     reasoning: false,
     tool_call: false,
   },
   [UPSTREAM_MODEL_CHAT]: {
     name: "Hunyuan Chat (free)",
-    limit: { context: 32768, output: 8192 },
+    limit: { context: 4000, output: 16384 },
     reasoning: false,
     tool_call: false,
   },
